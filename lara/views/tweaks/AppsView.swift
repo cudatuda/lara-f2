@@ -107,8 +107,8 @@ struct AppsView: View {
                                 let gid = ds_kread32(fs + 0x8c)
                                 let mode = ds_kread16(fs + 0x90)
                                 let bsd = ds_kread32(fs + 0x78)
-                                let internal = ds_kread32(fs + 0x28)
-                                mgr.logmsg(String(format: "(sbx) fs_node %@: uid=%u gid=%u mode=%o bsd=0x%x internal=0x%x", bundlepath, uid, gid, mode, bsd, internal))
+                                let internalFlags = ds_kread32(fs + 0x28)
+                                mgr.logmsg(String(format: "(sbx) fs_node %@: uid=%u gid=%u mode=%o bsd=0x%x internal=0x%x", bundlepath, uid, gid, mode, bsd, internalFlags))
                             }
                         }
                     }
