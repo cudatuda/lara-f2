@@ -619,6 +619,13 @@ final class laramgr: ObservableObject {
             print(String(format: "[lifecycle] resumeAfterBackground carrier=%d hadRc=%d resume_ms=%.1f", result, self.wasRcReadyBeforeLifecycle ? 1 : 0, resumeMs))
             fflush(stdout)
             guard result == 0 else {
+                // On MTE hardware the socket carrier is unavailable; retrying forever
+                // just floods the log and ANE. Break out immediately.
+                if self.mteDegradedMode || ds_hw_mte_enabled() != 0 {
+                    self.rcLastError = "Background resume failed (\(result)); MTE hardware — not retrying."
+                    self.logmsg("lifecycle foreground: resume failed (\(result)); MTE hardware — not retrying")
+                    return
+                }
                 // Keep wasRcReadyBeforeLifecycle so the next foreground event /
                 // retry still rebuilds RemoteCall instead of dropping it until
                 // respring/reboot.
@@ -1442,3 +1449,4 @@ final class laramgr: ObservableObject {
     }
     #endif
 }
+
