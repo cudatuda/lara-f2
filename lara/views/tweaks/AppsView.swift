@@ -97,24 +97,32 @@ struct AppsView: View {
                         mgr.logmsg("(sbx) set ownership+mode+cleared immutable on: \(bundlepath)")
                     }
 
-                    // Diagnostic: dump fs_node state and xattr size before removexattr
+                    // Diagnostic: always log, even on failure
+                    mgr.logmsg("(sbx) DIAG start for \(bundlepath)")
                     bundlepath.withCString { path in
                         let vnode = getvnodefor(path)
+                        mgr.logmsg(String(format: "(sbx) DIAG vnode=0x%llx", vnode))
                         if vnode != 0 && vnode != UInt64(bitPattern: -1) {
                             let fs = ds_kread64(vnode + off_vnode_v_data)
+                            mgr.logmsg(String(format: "(sbx) DIAG fs_node=0x%llx", fs))
                             if fs != 0 {
-                                let uid = ds_kread32(fs + 0x88)   // offsetof uid in apfs_fsnode (approx)
+                                let uid = ds_kread32(fs + 0x88)
                                 let gid = ds_kread32(fs + 0x8c)
                                 let mode = ds_kread16(fs + 0x90)
                                 let bsd = ds_kread32(fs + 0x78)
                                 let internalFlags = ds_kread32(fs + 0x28)
-                                mgr.logmsg(String(format: "(sbx) fs_node %@: uid=%u gid=%u mode=%o bsd=0x%x internal=0x%x", bundlepath, uid, gid, mode, bsd, internalFlags))
+                                let inoExt = ds_kread32(fs + 0x94)
+                                mgr.logmsg(String(format: "(sbx) DIAG fs_node %@: uid=%u gid=%u mode=%o bsd=0x%x internal=0x%x ino_ext=0x%x", bundlepath, uid, gid, mode, bsd, internalFlags, inoExt))
+                            } else {
+                                mgr.logmsg("(sbx) DIAG fs_node is 0")
                             }
+                        } else {
+                            mgr.logmsg("(sbx) DIAG vnode invalid")
                         }
                     }
                     errno = 0
                     let xsize = getxattr(bundlepath, testkey, nil, 0, 0, 0)
-                    mgr.logmsg("(sbx) xattr size before remove on \(bundlepath): \(xsize) errno=\(errno)")
+                    mgr.logmsg("(sbx) DIAG xattr size=\(xsize) errno=\(errno) for \(bundlepath)")
 
                     errno = 0
                     let rc = removexattr(bundlepath, testkey, 0)
