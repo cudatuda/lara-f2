@@ -89,10 +89,12 @@ struct AppsView: View {
 
                     let ownRc = mgr.apfsown(path: bundlepath, uid: 501, gid: 501)
                     let modRc = bundlepath.withCString { apfs_mod($0, UInt16(S_IFDIR | 0o755)) }
-                    if !ownRc || modRc != 0 {
-                        mgr.logmsg("(sbx) apfs_own/apfs_mod on \(bundlepath): own=\(ownRc ? 0 : -1) mod=\(modRc)")
+                    let immRc = bundlepath.withCString { apfs_clear_immutable_for($0) }
+
+                    if !ownRc || modRc != 0 || immRc != 0 {
+                        mgr.logmsg("(sbx) apfs_own/apfs_mod/clear_immutable on \(bundlepath): own=\(ownRc ? 0 : -1) mod=\(modRc) imm=\(immRc)")
                     } else {
-                        mgr.logmsg("(sbx) set ownership+mode on: \(bundlepath)")
+                        mgr.logmsg("(sbx) set ownership+mode+cleared immutable on: \(bundlepath)")
                     }
 
                     errno = 0
