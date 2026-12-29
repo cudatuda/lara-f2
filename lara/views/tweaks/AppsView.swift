@@ -97,32 +97,11 @@ struct AppsView: View {
                         mgr.logmsg("(sbx) set ownership+mode+cleared immutable on: \(bundlepath)")
                     }
 
-                    // Diagnostic: always log, even on failure
-                    mgr.logmsg("(sbx) DIAG start for \(bundlepath)")
-                    bundlepath.withCString { path in
-                        let vnode = getvnodefor(path)
-                        mgr.logmsg("(sbx) DIAG vnode=\(String(format: "0x%llx", vnode))")
-                        if vnode != 0 && vnode != UInt64(bitPattern: -1) {
-                            let fs = ds_kread64(vnode + UInt64(off_vnode_v_data))
-                            mgr.logmsg("(sbx) DIAG fs_node=\(String(format: "0x%llx", fs))")
-                            if fs != 0 {
-                                let uid = ds_kread32(fs + 0x88)
-                                let gid = ds_kread32(fs + 0x8c)
-                                let mode = ds_kread16(fs + 0x90)
-                                let bsd = ds_kread32(fs + 0x78)
-                                let internalFlags = ds_kread32(fs + 0x28)
-                                let inoExt = ds_kread32(fs + 0x94)
-                                mgr.logmsg("(sbx) DIAG flags uid=\(uid) gid=\(gid) mode=\(mode) bsd=\(bsd) internal=\(internalFlags) ino_ext=\(inoExt)")
-                            } else {
-                                mgr.logmsg("(sbx) DIAG fs_node is 0")
-                            }
-                        } else {
-                            mgr.logmsg("(sbx) DIAG vnode invalid")
-                        }
-                    }
+                    // Minimal diagnostic
+                    mgr.logmsg("(sbx) DIAG before removexattr for \(bundlepath)")
                     errno = 0
                     let xsize = getxattr(bundlepath, testkey, nil, 0, 0, 0)
-                    mgr.logmsg("(sbx) DIAG xattr size=\(xsize) errno=\(errno) for \(bundlepath)")
+                    mgr.logmsg("(sbx) DIAG xattr size=\(xsize) errno=\(errno)")
 
                     errno = 0
                     let rc = removexattr(bundlepath, testkey, 0)
